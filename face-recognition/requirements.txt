@@ -1,0 +1,32 @@
+# Python 3.9 (developed and tested on CPython 3.9)
+#
+# Versions are pinned to the project's original dependency set for reproducibility.
+#
+# Note on dlib:
+#   This project predates dlib's stricter image-input validation, so the code
+#   passes a BGR->RGB slice (frame[:, :, ::-1]) straight into face_recognition.
+#   That works with the dlib version pinned below. If you upgrade dlib, also
+#   change that line to: cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+#
+# Building dlib from source requires CMake and a C++ build toolchain
+# (on Windows: Visual C++ Build Tools). A matching prebuilt wheel also works.
+
+# --- Face recognition (dlib-based) ---
+dlib==19.24.0
+face-recognition==1.3.0
+face-recognition-models==0.3.0
+
+# --- Image / array processing ---
+opencv-python==4.6.0.66
+numpy==1.23.5
+
+# --- Database ---
+mysql-connector-python==8.0.30
+
+# --- Web service (Flask) ---
+Flask==2.2.2
+Werkzeug==2.2.2
+flask-cors==3.0.10
+
+# --- Serial communication ---
+pyserial==3.5

@@ -1,0 +1,200 @@
+/* =====================================================================
+   智慧充電樁防盜監控平台 - 共用樣式
+   ===================================================================== */
+
+/* ---- 基礎排版 ---- */
+body {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: Arial, sans-serif;
+}
+
+/* 照片背景（登入 / 註冊 / 主控台） */
+.bg-photo {
+    background: url('../img/background.jpg') no-repeat center center fixed;
+    background-size: cover;
+}
+
+/* ---- 卡片容器 ---- */
+.card {
+    text-align: center;
+    background-color: rgba(255, 255, 255, 0.9);
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+}
+
+/* ---- 表單卡片 ---- */
+.form-card {
+    max-width: 400px;
+    padding: 30px;
+    background-color: rgba(255, 255, 255, 0.9);
+    border-radius: 10px;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+}
+
+.form-title {
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 20px;
+    color: #333;
+}
+
+.form-card label {
+    display: block;
+    margin-bottom: 8px;
+    color: #333;
+}
+
+.form-card input[type="text"],
+.form-card input[type="password"] {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 20px;
+    box-sizing: border-box;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+/* ---- 按鈕 ---- */
+.btn {
+    padding: 10px 20px;
+    background-color: #ff8000;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background-color 0.3s;
+}
+
+.btn:hover {
+    background-color: #45a049;
+}
+
+.btn-block {
+    width: 100%;
+    padding: 10px;
+}
+
+/* ---- 訊息與連結 ---- */
+.error-message {
+    color: red;
+    margin-bottom: 15px;
+}
+
+.success-message {
+    color: green;
+    margin-bottom: 15px;
+}
+
+a {
+    text-decoration: none;
+    color: #007bff;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/* =====================================================================
+   首頁（index.html）入場動畫
+   ===================================================================== */
+.home {
+    overflow: hidden;
+}
+
+.home-background {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: url('../img/background.jpg') no-repeat center center/cover;
+    opacity: 0;
+    animation: fadeIn 2s forwards;
+}
+
+.home-container {
+    position: relative;
+    text-align: center;
+    overflow: hidden;
+    background-color: rgba(255, 255, 255, 0.8);
+    padding: 20px;
+    border-radius: 10px;
+    opacity: 0;
+    animation: showContent 2s forwards 2s; /* 背景淡入後再顯示 */
+}
+
+.home-container .title,
+.home-container .subtitle,
+.home-container .description,
+.home-container .button-container {
+    margin: 20px 0;
+    opacity: 0;
+    transform: translateY(100%);
+    animation: slideUp 1s forwards;
+}
+
+.home-container .title       { animation-delay: 2.5s; }
+.home-container .subtitle    { animation-delay: 3.5s; }
+.home-container .description { animation-delay: 4.5s; }
+
+.home-container .button-container {
+    animation-delay: 5.5s;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+@keyframes fadeIn {
+    to { opacity: 1; }
+}
+
+@keyframes showContent {
+    to { opacity: 1; }
+}
+
+@keyframes slideUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =====================================================================
+   主控台（dashboard.php）
+   ===================================================================== */
+.upload-section {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.upload-section label,
+.upload-section input[type="file"] {
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+.recognition-result {
+    margin-top: 20px;
+    font-size: 20px;
+    font-weight: bold;
+    color: #fff;
+    background-color: #333; /* 預設為深灰色 */
+    padding: 15px;
+    border-radius: 8px;
+    border: 2px solid #ff8000;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+}
+
+.logout-link {
+    margin-top: 20px;
+}

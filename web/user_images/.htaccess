@@ -1,0 +1,4 @@
+# 禁止在上傳目錄內執行任何 PHP（防止惡意上傳檔被執行；Apache 部署時生效）
+<FilesMatch "\.(?i:php|phtml|phar)$">
+    Require all denied
+</FilesMatch>
