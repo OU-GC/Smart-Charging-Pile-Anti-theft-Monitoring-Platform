@@ -22,6 +22,7 @@ env/
 # ---- 作業系統 / 編輯器 ----
 .DS_Store
 Thumbs.db
+desktop.ini
 .vscode/
 .idea/
 

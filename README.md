@@ -7,6 +7,53 @@ When someone approaches a charging vehicle, the system detects the human body wi
 
 ---
 
+## Architecture
+
+```mermaid
+graph LR
+    subgraph SENSORS["Sensors"]
+        direction TB
+        CAM["Camera"]
+        RADAR["mmWave Radar Module"]
+        IR["Infrared Sensor"]
+    end
+
+    subgraph CTRL["Controllers"]
+        direction TB
+        PI["Raspberry Pi 4B"]
+        ARD["Arduino UNO R3"]
+    end
+
+    subgraph SERVER["Server"]
+        direction TB
+        FR["Face Recognition Model"]
+        DB[("Database")]
+        UI["User Interface"]
+    end
+
+    BUZ["Passive Buzzer Module"]
+
+    CAM --> PI
+    RADAR --> ARD
+    IR --> ARD
+    PI <--> ARD
+    PI <--> SERVER
+    ARD --> BUZ
+```
+
+**Data flow**
+
+| Connection | What flows |
+| --- | --- |
+| Camera → Raspberry Pi 4B | Video frames of the approaching person, for face recognition |
+| mmWave Radar Module → Arduino UNO R3 | Human-presence detection |
+| Infrared Sensor → Arduino UNO R3 | Charging-connector plug / unplug status |
+| Arduino UNO R3 → Passive Buzzer Module | Alarm trigger when an unauthorized unplugging occurs |
+| Raspberry Pi 4B ↔ Arduino UNO R3 | Serial link — sensor events go up, control commands come down |
+| Raspberry Pi 4B ↔ Server | Uploads face images and status; receives recognition results (Database and UI live here) |
+
+---
+
 ## Directory Structure
 
 ```
