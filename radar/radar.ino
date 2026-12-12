@@ -2,128 +2,132 @@
 #include <humanstaticLite.h>
 #include <SoftwareSerial.h>
 
-// 常數定義
-#define RX_Pin A2
-#define TX_Pin A3
-#define INPUT_PIN 6         // 紅外線感測器輸入腳位
-#define BUZZER_PIN 7        // 蜂鳴器輸出腳位
-#define BUZZER_FREQUENCY 1000
-#define MAX_COVER_COUNT 1000
-#define INTERVAL 300        // 間隔時間 (毫秒)
-#define LOOP_INTERVAL 200   // loop() 中的非阻塞延遲時間
+// Pins and timing
+#define RX_Pin A2               // SoftwareSerial RX, to radar TX
+#define TX_Pin A3               // SoftwareSerial TX, to radar RX
+#define INPUT_PIN 6             // Infrared sensor output
+#define BUZZER_PIN 7            // Passive buzzer
+#define BUZZER_FREQUENCY 1000   // Hz
+#define MAX_COVER_COUNT 1000    // Event counter wraps after this value
+#define INTERVAL 300            // Minimum time between Gun_Move events (ms)
+#define LOOP_INTERVAL 200       // Radar polling interval (ms)
 
-// 初始化物件
+// Radar on SoftwareSerial
 SoftwareSerial mySerial(RX_Pin, TX_Pin);
 HumanStaticLite radar(&mySerial);
 
-// 拔槍偵測（紅外線 + 蜂鳴器）相關變數
+// Connector-unplug detection state
 int coverCount = 1;
 unsigned long previousMillis = 0;
 
-// 非阻塞 delay
+// Time of the last radar poll
 unsigned long loopPreviousMillis = 0;
 
-// 控制拔槍偵測功能是否啟動的旗標（雷達偵測到有人時才啟用）
+// Unplug detection runs only while the radar reports a person nearby
 bool gunDetectEnabled = false;
 
 void setup() {
-    // 初始化 Serial
+    // USB serial to the Raspberry Pi
     Serial.begin(115200);
     while (!Serial);
     Serial.println("Ready");
 
-    // 初始化 SoftwareSerial
+    // Radar
     mySerial.begin(115200);
 
-    // 初始化紅外線與蜂鳴器腳位（拔槍偵測）
+    // Infrared sensor and buzzer
     pinMode(INPUT_PIN, INPUT);
     pinMode(BUZZER_PIN, OUTPUT);
-    noTone(BUZZER_PIN); // 確保蜂鳴器初始狀態為關閉
+    noTone(BUZZER_PIN);
 }
 
+// Send the latest radar reading to the Raspberry Pi as one JSON line
 void handleRadarStatus() {
     if (radar.radarStatus != 0x00) {
         char jsonOutput[256];
         switch (radar.radarStatus) {
             case SOMEONE:
                 snprintf(jsonOutput, sizeof(jsonOutput), "{\"status\":\"SOMEONE\"}");
-                Serial.println(jsonOutput); // 發送 JSON 資料
-                gunDetectEnabled = true; // 啟動拔槍偵測
+                Serial.println(jsonOutput);
+                gunDetectEnabled = true;   // Person nearby: enable unplug detection
                 break;
             case NOONE:
                 snprintf(jsonOutput, sizeof(jsonOutput), "{\"status\":\"NOONE\"}");
-                Serial.println(jsonOutput); // 發送 JSON 資料
-                gunDetectEnabled = false; // 關閉拔槍偵測
-                noTone(BUZZER_PIN);       // 確保蜂鳴器關閉
+                Serial.println(jsonOutput);
+                gunDetectEnabled = false;  // Nobody nearby: disable unplug detection
+                noTone(BUZZER_PIN);
                 break;
             case HUMANPARA:
+                // Report body movement and enable unplug detection only when body_sign >= 7
                 snprintf(jsonOutput, sizeof(jsonOutput), "{\"status\":\"HUMANPARA\",\"body_sign\":%d}", radar.bodysign_val);
                 if (radar.bodysign_val >= 7) {
-                    gunDetectEnabled = true; // 當 body_sign 大於或等於 7 時，啟用拔槍偵測
-                    Serial.println(jsonOutput); // 發送 JSON 資料
+                    gunDetectEnabled = true;
+                    Serial.println(jsonOutput);
                 } else {
-                    gunDetectEnabled = false; // 當 body_sign 小於 7 時，關閉拔槍偵測
+                    gunDetectEnabled = false;
                 }
                 break;
-            case DETAILMESSAGE:
-                snprintf(jsonOutput, sizeof(jsonOutput), "{\"status\":\"DETAILMESSAGE\",\"static_val\":%d,\"dis_static\":%d,\"dynamic_val\":%d,\"dis_move\":%d,\"speed\":%d}", 
-                         radar.static_val, radar.dis_static, radar.dynamic_val, radar.dis_move, radar.speed);
-                Serial.println(jsonOutput); // 發送 JSON 資料
+            case DETAILMESSAGE: {
+                // Distances and speed are floats; AVR snprintf has no %f, so format them with dtostrf
+                char disStatic[8], disMove[8], speed[8];
+                dtostrf(radar.dis_static, 1, 1, disStatic);
+                dtostrf(radar.dis_move, 1, 1, disMove);
+                dtostrf(radar.speed, 1, 1, speed);
+                snprintf(jsonOutput, sizeof(jsonOutput), "{\"status\":\"DETAILMESSAGE\",\"static_val\":%d,\"dis_static\":%s,\"dynamic_val\":%d,\"dis_move\":%s,\"speed\":%s}",
+                         radar.static_val, disStatic, radar.dynamic_val, disMove, speed);
+                Serial.println(jsonOutput);
                 break;
+            }
             default:
                 snprintf(jsonOutput, sizeof(jsonOutput), "{\"status\":\"UNKNOWN\"}");
-                Serial.println(jsonOutput); // 發送 JSON 資料
+                Serial.println(jsonOutput);
                 break;
         }
     }
 }
 
-// 拔槍偵測：紅外線被遮蔽（充電槍被拔）時鳴響蜂鳴器並送出 Gun_Move 訊號
+// Unplug detection: when the infrared sensor reads LOW (connector removed),
+// sound the buzzer and send a Gun_Move event
 void handleGunDetection() {
     int inputState = digitalRead(INPUT_PIN);
     unsigned long currentMillis = millis();
     char jsonOutput[256];
 
     if (inputState == LOW && (currentMillis - previousMillis >= INTERVAL)) {
-        // 偵測到物體且間隔時間已到
-        tone(BUZZER_PIN, BUZZER_FREQUENCY); // 蜂鳴器發聲
+        tone(BUZZER_PIN, BUZZER_FREQUENCY);
         snprintf(jsonOutput, sizeof(jsonOutput), "{\"Gun_Move\":\"Gun_Move\"}");
-        Serial.println(jsonOutput); // 發送 JSON 資料
+        Serial.println(jsonOutput);
+
+        // Debug line (not JSON; the Raspberry Pi skips it)
         Serial.print("Time: ");
         Serial.print(currentMillis);
         Serial.print(" ms, Event: COVER ");
         Serial.println(coverCount);
 
-        coverCount++; // 計數器加 1
+        coverCount++;
         if (coverCount > MAX_COVER_COUNT) {
-            coverCount = 1; // 超過上限時重置計數器
+            coverCount = 1;
         }
-        previousMillis = currentMillis; // 更新觸發時間
+        previousMillis = currentMillis;
     } else if (inputState != LOW) {
-        // 未偵測到物體
-        noTone(BUZZER_PIN); // 停止蜂鳴器發聲
+        // Connector in place: silence the buzzer
+        noTone(BUZZER_PIN);
     }
 }
 
 void loop() {
-    // 非阻塞延遲管理
+    // Poll the radar every LOOP_INTERVAL ms without blocking
     unsigned long currentLoopMillis = millis();
     if (currentLoopMillis - loopPreviousMillis >= LOOP_INTERVAL) {
         loopPreviousMillis = currentLoopMillis;
 
-        // 啟用人體活動參數打印
-        radar.HumanStatic_func(true);
-
-        // 處理 radarStatus
+        radar.HumanStatic_func(true);  // true: also read body movement parameters
         handleRadarStatus();
     }
 
-    // 拔槍偵測控制
     if (gunDetectEnabled) {
         handleGunDetection();
     } else {
-        noTone(BUZZER_PIN); // 確保蜂鳴器關閉
+        noTone(BUZZER_PIN);
     }
 }
-
-

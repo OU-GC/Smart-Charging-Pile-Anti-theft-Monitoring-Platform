@@ -30,3 +30,6 @@ flask-cors==3.0.10
 
 # --- Serial communication ---
 pyserial==3.5
+
+# --- Configuration (loads the project-root .env) ---
+python-dotenv==1.0.1

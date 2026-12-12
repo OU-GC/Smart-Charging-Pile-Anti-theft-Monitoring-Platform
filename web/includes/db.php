@@ -1,7 +1,7 @@
 <?php
 // ---------------------------------------------------------------------------
-// 共用資料庫連線
-// 讀取 config.php（由 config.example.php 複製而來）建立 PDO 連線。
+// Shared database connection
+// Creates a PDO connection from config.php (copied from config.example.php).
 // ---------------------------------------------------------------------------
 
 $configPath = __DIR__ . '/config.php';

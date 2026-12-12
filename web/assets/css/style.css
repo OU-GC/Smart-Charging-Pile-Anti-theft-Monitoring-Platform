@@ -1,8 +1,8 @@
 /* =====================================================================
-   智慧充電樁防盜監控平台 - 共用樣式
+   Smart Charging Pile Anti-theft Monitoring Platform - shared styles
    ===================================================================== */
 
-/* ---- 基礎排版 ---- */
+/* ---- Base layout ---- */
 body {
     margin: 0;
     padding: 0;
@@ -13,13 +13,13 @@ body {
     font-family: Arial, sans-serif;
 }
 
-/* 照片背景（登入 / 註冊 / 主控台） */
+/* Photo background (login / register / dashboard) */
 .bg-photo {
     background: url('../img/background.jpg') no-repeat center center fixed;
     background-size: cover;
 }
 
-/* ---- 卡片容器 ---- */
+/* ---- Card ---- */
 .card {
     text-align: center;
     background-color: rgba(255, 255, 255, 0.9);
@@ -28,7 +28,7 @@ body {
     box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
 }
 
-/* ---- 表單卡片 ---- */
+/* ---- Form card ---- */
 .form-card {
     max-width: 400px;
     padding: 30px;
@@ -61,7 +61,7 @@ body {
     border-radius: 5px;
 }
 
-/* ---- 按鈕 ---- */
+/* ---- Buttons ---- */
 .btn {
     padding: 10px 20px;
     background-color: #ff8000;
@@ -82,7 +82,7 @@ body {
     padding: 10px;
 }
 
-/* ---- 訊息與連結 ---- */
+/* ---- Messages and links ---- */
 .error-message {
     color: red;
     margin-bottom: 15px;
@@ -103,7 +103,7 @@ a:hover {
 }
 
 /* =====================================================================
-   首頁（index.html）入場動畫
+   Home page (index.html) intro animation
    ===================================================================== */
 .home {
     overflow: hidden;
@@ -128,7 +128,7 @@ a:hover {
     padding: 20px;
     border-radius: 10px;
     opacity: 0;
-    animation: showContent 2s forwards 2s; /* 背景淡入後再顯示 */
+    animation: showContent 2s forwards 2s; /* Appears after the background fades in */
 }
 
 .home-container .title,
@@ -168,7 +168,7 @@ a:hover {
 }
 
 /* =====================================================================
-   主控台（dashboard.php）
+   Dashboard (dashboard.php)
    ===================================================================== */
 .upload-section {
     margin-top: 20px;
@@ -188,7 +188,7 @@ a:hover {
     font-size: 20px;
     font-weight: bold;
     color: #fff;
-    background-color: #333; /* 預設為深灰色 */
+    background-color: #333; /* Default; dashboard.js changes it per result */
     padding: 15px;
     border-radius: 8px;
     border: 2px solid #ff8000;

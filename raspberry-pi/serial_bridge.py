@@ -4,24 +4,28 @@ import time
 import subprocess
 
 import serial
+from dotenv import load_dotenv
 
 # ---------------------------------------------------------------------------
-# 串口設定（可用環境變數覆寫）
+# Serial port settings (override with environment variables)
 # ---------------------------------------------------------------------------
-serial_port = os.getenv("RADAR_SERIAL_PORT", "/dev/ttyACM1")  # Arduino 串口名稱
+# Load .env from the project root; variables already set in the environment take precedence.
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env"))
+
+serial_port = os.getenv("RADAR_SERIAL_PORT", "/dev/ttyACM1")  # Arduino, over USB
 baud_rate = int(os.getenv("RADAR_SERIAL_BAUD", "115200"))
-pc_serial_port = os.getenv("PC_SERIAL_PORT", "/dev/serial0")  # 對 PC 的串口名稱
+pc_serial_port = os.getenv("PC_SERIAL_PORT", "/dev/serial0")  # PC, over the UART
 pc_baud_rate = int(os.getenv("PC_SERIAL_BAUD", "9600"))
 
 ser = None
 pc_ser = None
 camera_process = None
 
-# 重試機制配置
+# Retry settings for opening the serial ports
 MAX_RETRY = 5
-RETRY_DELAY = 2  # 秒
+RETRY_DELAY = 2  # seconds
 
-# 打開串口連接的函數
+# Open both serial ports, retrying up to MAX_RETRY times
 def open_serial():
     global ser, pc_ser
     retry_count = 0
@@ -33,11 +37,15 @@ def open_serial():
             return
         except Exception as e:
             print(f"無法打開串口 (重試 {retry_count + 1}/{MAX_RETRY}): {e}")
+            # Close the Arduino port if only it opened, so a failed start does not run with no PC link
+            if ser:
+                ser.close()
+                ser = None
             retry_count += 1
             time.sleep(RETRY_DELAY)
     print("多次重試後串口無法打開，請檢查硬體連接。")
 
-# 打開相機的函數
+# Start the Pi camera preview unless it is already running
 def open_camera():
     global camera_process
     if camera_process is None or camera_process.poll() is not None:
@@ -46,16 +54,16 @@ def open_camera():
     else:
         print("相機已啟動，無需重新啟動。")
 
-# 關閉相機的函數
+# Stop the Pi camera preview
 def close_camera():
     global camera_process
     if camera_process is not None and camera_process.poll() is None:
         print("關閉相機...")
         camera_process.terminate()
-        camera_process.wait()  # 確保資源完全釋放
+        camera_process.wait()  # Wait until the camera is released
         camera_process = None
 
-# 驗證 JSON 資料的函數
+# Return True if data is a valid JSON string
 def is_valid_json(data):
     try:
         json.loads(data)
@@ -63,7 +71,7 @@ def is_valid_json(data):
     except json.JSONDecodeError:
         return False
 
-# 向 PC 發送訊號的函數
+# Forward a radar event (e.g. HUMANPARA) to the PC
 def send_signal_to_pc(signal_type, body_sign):
     if pc_ser:
 
@@ -79,7 +87,7 @@ def send_signal_to_pc(signal_type, body_sign):
         except Exception as e:
             print(f"發送訊號失敗: {e}")
 
-# 向 PC 發送 gun 訊號的函數
+# Forward a Gun_Move (connector unplugged) event to the PC
 def send_signal_to_pc_gun():
     if pc_ser:
 
@@ -91,12 +99,11 @@ def send_signal_to_pc_gun():
         except Exception as e:
             print(f"發送訊號失敗: {e}")
 
-# 處理雷達數據的函數
+# Read JSON events from the Arduino and forward HUMANPARA and Gun_Move to the PC
 def process_radar_data():
     while True:
         if ser and ser.in_waiting > 0:
             try:
-                # 讀取 Arduino 傳回的 JSON 資料
                 data = ser.readline().decode('utf-8').strip()
                 print(f"收到資料: {data}")
 
@@ -125,7 +132,7 @@ def process_radar_data():
                     print(f"移動距離: {parsed_data.get('dis_move', '未知')} m")
                     print(f"移動速度: {parsed_data.get('speed', '未知')} m/s")
 
-                else:
+                elif status_gun != "Gun_Move":
                     print("未知狀態")
                     # close_camera()
 
@@ -138,7 +145,7 @@ def process_radar_data():
         else:
             time.sleep(0.1)
 
-# 主程序入口
+# Entry point
 try:
     open_serial()
     if ser:

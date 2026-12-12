@@ -9,13 +9,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $User_ID = $_POST['User_ID'] ?? '';
     $User_Password = $_POST['User_Password'] ?? '';
 
-    // 以帳號查出雜湊後的密碼，再以 password_verify 驗證
+    // Look up the password hash and check it with password_verify()
     $stmt = $db->prepare('SELECT User_ID, User_Password FROM ganai_user WHERE User_ID = ?');
     $stmt->execute([$User_ID]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if ($user && password_verify($User_Password, $user['User_Password'])) {
-        session_regenerate_id(true); // 防止 session fixation
+        session_regenerate_id(true); // Prevent session fixation
         $_SESSION['User_ID_SESSION'] = $user['User_ID'];
         header('Location: dashboard.php');
         exit;

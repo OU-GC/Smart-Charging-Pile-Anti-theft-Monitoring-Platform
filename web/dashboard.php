@@ -1,7 +1,7 @@
 <?php
 session_start();
 
-// 未登入導向登入頁
+// Redirect to the login page if not logged in
 if (!isset($_SESSION['User_ID_SESSION'])) {
     header('Location: login.php');
     exit;
@@ -12,7 +12,7 @@ require __DIR__ . '/includes/db.php';
 $User_ID = $_SESSION['User_ID_SESSION'];
 $uploadError = '';
 
-// 處理照片上傳：僅接受 JPG / PNG，檔名由系統重新產生（不可沿用使用者檔名）
+// Photo upload: JPG / PNG only; the server generates the file name instead of using the uploaded one
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['photo']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK) {
     $uploadDir = __DIR__ . '/user_images/';
     $allowed = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png'];
@@ -28,16 +28,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['photo']) && $_FILES[
             mkdir($uploadDir, 0755, true);
         }
 
-        // 以帳號 + 時間戳產生檔名，避免檔名衝突與路徑注入
+        // Name the file <user ID>_<timestamp> to avoid collisions and path injection
         $safeId = preg_replace('/[^A-Za-z0-9_-]/', '_', $User_ID);
         $photoName = $safeId . '_' . time() . '.' . $ext;
 
         if (move_uploaded_file($_FILES['photo']['tmp_name'], $uploadDir . $photoName)) {
-            // 刪除舊照片（保留預設頭像），避免檔案堆積；僅允許刪除 user_images 內的檔案
+            // Delete the previous photo, but never the default avatar, the file just uploaded
+            // (two uploads in the same second share a name) or anything outside user_images/
             $stmt = $db->prepare('SELECT User_Photo FROM ganai_user WHERE User_ID = ?');
             $stmt->execute([$User_ID]);
             $oldPhoto = $stmt->fetchColumn();
-            if ($oldPhoto && $oldPhoto !== 'user_images/default-avatar.jpg') {
+            if ($oldPhoto && $oldPhoto !== 'user_images/default-avatar.jpg' && $oldPhoto !== 'user_images/' . $photoName) {
                 $oldPath = realpath(__DIR__ . '/' . $oldPhoto);
                 if ($oldPath && strpos($oldPath, realpath($uploadDir)) === 0) {
                     @unlink($oldPath);
@@ -50,9 +51,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['photo']) && $_FILES[
             $uploadError = '照片上傳失敗！';
         }
     }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // PHP rejected the upload before this script ran, usually because the file exceeds
+    // upload_max_filesize or post_max_size in php.ini
+    $uploadError = '照片上傳失敗，檔案可能超過伺服器上限（' . ini_get('upload_max_filesize') . '）。';
 }
 
-// 取得目前照片
+// Current photo
 $stmt = $db->prepare('SELECT User_Photo FROM ganai_user WHERE User_ID = ?');
 $stmt->execute([$User_ID]);
 $User_Photo = $stmt->fetchColumn() ?: null;
@@ -89,7 +94,7 @@ $User_Photo = $stmt->fetchColumn() ?: null;
             </form>
         </div>
 
-        <!-- 顯示辨識結果的區域 -->
+        <!-- Live recognition result, updated by dashboard.js -->
         <div class="recognition-result" id="recognition-result">尚未有辨識結果</div>
 
         <p class="logout-link"><a href="logout.php">登出</a></p>

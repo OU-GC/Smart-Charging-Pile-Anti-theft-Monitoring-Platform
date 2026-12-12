@@ -1,13 +1,14 @@
 <?php
 // ---------------------------------------------------------------------------
-// 資料庫連線設定範例
+// Database connection settings (example)
 //
-// 使用方式：
-//   1. 將本檔複製為 config.php
-//   2. 填入你自己的資料庫連線資訊
+// Usage:
+//   1. Copy this file to config.php
+//   2. Fill in your own connection details
 //
-// 注意：config.php 已被 .gitignore 排除，不會上傳到 GitHub，
-//       請勿把真實帳號密碼寫進本範例檔。
+// Each value is taken from the environment variable shown, if it is set.
+// config.php is excluded by .gitignore and never committed;
+// do not put real credentials in this example file.
 // ---------------------------------------------------------------------------
 
 return [

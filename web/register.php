@@ -8,24 +8,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $User_ID = $_POST['User_ID'] ?? '';
     $User_Password = $_POST['User_Password'] ?? '';
 
-    // 伺服器端驗證（與前端規則一致：僅限英數字；帳號長度受限於資料表欄位）
+    // Server-side validation, same rules as the form: letters and digits only,
+    // and the user ID must fit the 64-character column
     if (!preg_match('/^[A-Za-z0-9]{1,64}$/', $User_ID) || !preg_match('/^[A-Za-z0-9]+$/', $User_Password)) {
         $error = '帳號和密碼僅能包含英文字母和數字（帳號至多 64 字元）。';
     } else {
-        // 檢查帳號是否已存在
+        // Reject a user ID that is already taken
         $check = $db->prepare('SELECT COUNT(*) FROM ganai_user WHERE User_ID = ?');
         $check->execute([$User_ID]);
 
         if ($check->fetchColumn() > 0) {
             $error = '帳號已存在，請使用其他帳號註冊。';
         } else {
-            $stmt = $db->prepare('INSERT INTO ganai_user (User_ID, User_Password, User_Photo) VALUES (?, ?, ?)');
-            $stmt->execute([
-                $User_ID,
-                password_hash($User_Password, PASSWORD_DEFAULT), // 密碼一律以雜湊儲存
-                'user_images/default-avatar.jpg',                // 預設頭像
-            ]);
-            $success = '註冊成功，您現在可以登入。';
+            try {
+                $stmt = $db->prepare('INSERT INTO ganai_user (User_ID, User_Password, User_Photo) VALUES (?, ?, ?)');
+                $stmt->execute([
+                    $User_ID,
+                    password_hash($User_Password, PASSWORD_DEFAULT), // Store only the hash
+                    'user_images/default-avatar.jpg',                // Default avatar
+                ]);
+                $success = '註冊成功，您現在可以登入。';
+            } catch (PDOException $e) {
+                // The same ID was registered between the check above and this insert
+                if ($e->getCode() !== '23000') {
+                    throw $e;
+                }
+                $error = '帳號已存在，請使用其他帳號註冊。';
+            }
         }
     }
 }

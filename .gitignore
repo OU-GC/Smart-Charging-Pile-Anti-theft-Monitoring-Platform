@@ -1,13 +1,13 @@
-# ---- 機密設定（請勿提交真實帳密）----
+# ---- Secrets (never commit real credentials) ----
 web/includes/config.php
 .env
 
-# ---- 使用者上傳的照片（個資，不上傳；保留 default-avatar.jpg 預設頭像）----
+# ---- User photos (personal data; keep only the default avatar and .htaccess) ----
 web/user_images/*
 !web/user_images/default-avatar.jpg
 !web/user_images/.htaccess
 
-# ---- 執行期產物 ----
+# ---- Runtime output ----
 logs/
 *.log
 
@@ -19,14 +19,14 @@ __pycache__/
 venv/
 env/
 
-# ---- 作業系統 / 編輯器 ----
+# ---- OS / editor ----
 .DS_Store
 Thumbs.db
 desktop.ini
 .vscode/
 .idea/
 
-# ---- Arduino 編譯產物 ----
+# ---- Arduino build output ----
 *.hex
 *.elf
 build/

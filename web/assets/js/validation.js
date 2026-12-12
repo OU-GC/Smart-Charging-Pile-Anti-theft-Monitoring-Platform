@@ -1,5 +1,5 @@
-// 表單前端驗證（登入 / 註冊共用）
-// 注意：伺服器端（register.php）仍會再次驗證，前端僅為使用體驗。
+// Client-side checks for the login and registration forms.
+// register.php validates again on the server; these checks only improve the user experience.
 
 function validateLoginForm(form) {
     if (form.User_ID.value === "" || form.User_Password.value === "") {

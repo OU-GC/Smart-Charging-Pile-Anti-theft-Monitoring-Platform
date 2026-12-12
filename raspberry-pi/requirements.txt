@@ -1,0 +1,11 @@
+# Python 3 on Raspberry Pi OS
+#
+# On Raspberry Pi OS Bookworm and later, pip refuses to install into the system
+# Python; create a virtual environment first:
+#   python3 -m venv .venv && source .venv/bin/activate
+
+# --- Serial communication ---
+pyserial==3.5
+
+# --- Configuration (loads the project-root .env) ---
+python-dotenv==1.0.1
